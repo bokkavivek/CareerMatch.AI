@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 from dotenv import load_dotenv
+from pydantic import BaseModel, Field
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -17,6 +18,18 @@ from langchain_chroma import Chroma
 load_dotenv()
 
 DB_DIR = "career_coach_chroma_db"
+
+
+class ATSAnalysis(BaseModel):
+    ats_score: int = Field(description="Overall ATS compatibility score from 0 to 100")
+    keyword_match_score: int = Field(description="Keyword overlap score from 0 to 100")
+    formatting_score: int = Field(description="Resume clarity, structure, and impact score from 0 to 100")
+    matched_keywords: List[str] = Field(description="Important JD skills/terms found in the resume")
+    missing_keywords: List[str] = Field(description="Important JD skills/terms missing from the resume")
+    summary_feedback: str = Field(description="Short overall assessment of how well the resume matches the JD")
+    recommended_changes: List[str] = Field(description="Specific, actionable edits the user should make to improve the resume")
+    rewritten_bullets: List[str] = Field(description="2-3 stronger, quantified bullet points tailored to the JD")
+    suggested_job_titles: List[str] = Field(description="2-3 best-fit job or internship titles based on the resume")
 
 
 def get_llm(model: str = "openai/gpt-oss-120b", temperature: float = 0.2):
@@ -61,14 +74,11 @@ def split_documents(docs: List[Document], chunk_size: int = 800, chunk_overlap: 
 # -----------------------------
 # Stage 3 + 4: Embeddings + Vector DB
 # -----------------------------
-def build_vectorstore(chunks: List[Document], persist_directory: str = DB_DIR):
-    if Path(persist_directory).exists():
-        shutil.rmtree(persist_directory)
-
+def build_vectorstore(chunks: List[Document]):
+    """Build an in-memory Chroma vectorstore (avoids Windows WinError 32 file locks)."""
     vectorstore = Chroma.from_documents(
         documents=chunks,
         embedding=get_embeddings(),
-        persist_directory=persist_directory,
         collection_name="career_coach_rag",
     )
     return vectorstore
@@ -85,7 +95,43 @@ def retrieve_context(vectorstore, query: str, k: int = 5) -> Tuple[str, List[Doc
 
 
 # -----------------------------
-# Stage 6: Generate Answer
+# Stage 6: Structured ATS Analysis
+# -----------------------------
+def analyze_ats_and_jd(resume_text: str, jd_text: str) -> ATSAnalysis:
+    llm = get_llm(temperature=0.1)
+    structured_llm = llm.with_structured_output(ATSAnalysis, method="json_mode")
+
+    resume_snippet = resume_text[:6000]
+    jd_snippet = jd_text[:4000]
+
+    prompt = f"""
+You are an expert ATS (Applicant Tracking System) evaluator and technical recruiter.
+Compare the candidate's resume against the target Job Description (JD).
+Use ONLY the provided resume and JD text. Do not invent skills or experience.
+
+Return ONLY a valid JSON object matching this exact schema (no markdown, no extra commentary):
+{{
+  "ats_score": <int 0-100>,
+  "keyword_match_score": <int 0-100>,
+  "formatting_score": <int 0-100>,
+  "matched_keywords": ["string", ...],
+  "missing_keywords": ["string", ...],
+  "summary_feedback": "string",
+  "recommended_changes": ["string", ...],
+  "rewritten_bullets": ["string", ...],
+  "suggested_job_titles": ["string", ...]
+}}
+
+--- RESUME ---
+{resume_snippet}
+
+--- JOB DESCRIPTION ---
+{jd_snippet}
+"""
+    return structured_llm.invoke(prompt)
+
+# -----------------------------
+# Stage 7: Generate RAG Answer
 # -----------------------------
 def run_career_coach(vectorstore, resume_text: str, jd_text: str, question: str):
     llm = get_llm()
