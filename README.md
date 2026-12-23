@@ -61,6 +61,9 @@ flowchart TD
         L --> M[ChatPromptTemplate + Groq LLM<br/>LCEL Pipeline]
         M --> N[Grounded Coach Answer &<br/>Complete Career Report]
     end
+```
+
+---
 
 ## 🏆 Project Highlights
 
@@ -68,3 +71,85 @@ flowchart TD
 - **Engineered structured ATS scoring** using Pydantic and `json_mode` (resolving Groq `tool_use_failed` errors) to output match scores, missing keywords, quantified bullet rewrites, and target role titles in **~1.5–4 seconds**.
 - **Designed a privacy-first RAG pipeline** with `RecursiveCharacterTextSplitter` (800/150 configurable chunks), local `all-MiniLM-L6-v2` embeddings, and **in-memory ChromaDB**, eliminating Windows `WinError 32` file-lock errors and keeping user resume data strictly in session RAM.
 - **Implemented a strict-location, low-competition job recommender** targeting direct ATS portals (Greenhouse, Lever, Ashby), startup boards (YC, Wellfound, Cutshort), and single-posting LinkedIn/Indeed URLs while filtering out bulk category pages.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend UI** | Streamlit (3-tab modular layout) |
+| **Orchestration** | LangChain (`langchain-core`, `langchain-groq`, `langchain-chroma`, `langchain-huggingface`) |
+| **LLM Inference** | Groq API — `openai/gpt-oss-120b` (`json_mode` for ATS, low temp for RAG) |
+| **Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` (384-dim, local) |
+| **Vector Store** | ChromaDB (in-memory mode) |
+| **Live Job Search** | Tavily Search API |
+| **Document Parsing** | `pypdf`, `docx2txt` |
+
+---
+
+## 📁 Project Structure
+
+```text
+CareerMatch-AI/
+├── src/
+│   ├── __init__.py
+│   ├── file_utils.py          # PDF, DOCX, TXT reader + safe temp file cleanup
+│   ├── rag_engine.py          # LangChain RAG, in-memory ChromaDB, Groq ATS scoring
+│   └── job_recommender.py     # Tavily single-job search + strict location filter
+├── data/
+│   ├── sample_resume.txt
+│   └── sample_job_description.txt
+├── app.py                     # Streamlit UI (ATS, Live Jobs, RAG Coach)
+├── requirements.txt           # Project dependencies
+├── .env.example               # Safe template for required API keys
+├── .gitignore                 # Excludes venv/, .env, __pycache__/, chroma DB
+└── README.md
+```
+
+---
+
+## ⚡ Setup & Installation
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/bokkavivek/CareerMatch.AI.git
+cd CareerMatch-AI
+```
+
+### 2. Create & activate a virtual environment
+*(Python 3.10, 3.11, or 3.12 recommended)*
+
+**Windows PowerShell:**
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+```
+
+**Mac / Linux:**
+```bash
+python -m venv venv
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+Create a `.env` file in the root directory:
+```env
+GROQ_API_KEY=your_groq_api_key_here
+TAVILY_API_KEY=your_tavily_api_key_here
+```
+
+### 5. Run the app
+```bash
+streamlit run app.py
+```
+
+---
+
+## 👤 Author
+**Vivek Bokka** — [GitHub](https://github.com/bokkavivek)
