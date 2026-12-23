@@ -1,6 +1,6 @@
 # 🎯 CareerMatch AI
 
-> **Live Demo:** [🚀 Open CareerMatch AI](https://your-deploy-link-here.com) *(replace with your Streamlit Community Cloud / Render URL)*
+> **Live Demo:** [🚀 Open CareerMatch AI](https://careermatch-ai-600m.onrender.com) *(replace with your Streamlit Community Cloud / Render URL)*
 
 An end-to-end **ATS Resume Analyzer, RAG Career Coach & Live Job/Internship Recommender** built with **LangChain**, **Groq (`openai/gpt-oss-120b`)**, **ChromaDB (in-memory)**, **HuggingFace Embeddings**, **Tavily Search**, and **Streamlit**.
 
