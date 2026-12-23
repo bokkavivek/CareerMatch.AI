@@ -151,5 +151,9 @@ streamlit run app.py
 
 ---
 
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
+
 ## 👤 Author
 **Vivek Bokka** — [GitHub](https://github.com/bokkavivek)
